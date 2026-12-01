@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>Cocktail Trainer</title>
+<style>
+:root {
+  --bg: #000000;
+  --card: #121212;
+  --raised: #1C1C1C;
+  --border: #2A2A2A;
+  --primary: #F59E0B;
+  --on-primary: #000000;
+  --text: #FFFFFF;
+  --muted: #A3A3A3;
+  --success: #22C55E;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+button, input {
+  font-family: inherit;
+  font-size: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
+}
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.45; }
+button:focus, input:focus { outline: none; }
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+h1, h2, h3, p { margin: 0; }
+#app {
+  width: 100%;
+  max-width: 720px;
+  height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.view[hidden] { display: none !important; }
+.top, .filters, .count, .search-bar, .actions, .progress-wrap { flex-shrink: 0; }
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
+}
+h1 { font-size: 1.35rem; letter-spacing: -0.02em; }
+.top h2, .step-title h2 { font-size: 1.2rem; min-width: 0; }
+.step-title { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.filters { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 0; }
+.chips { display: flex; gap: 8px; padding: 2px; }
+#cat-chips { flex-wrap: wrap; }
+.chips.scroll {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  overscroll-behavior: contain;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: var(--raised);
+  color: var(--text);
+  white-space: nowrap;
+}
+.chip[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+.count { padding: 10px 16px 6px; color: var(--muted); }
+.results, .body, .stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.results { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px; }
+.row {
+  width: 100%;
+  flex-shrink: 0;
+  text-align: left;
+  background: var(--card);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.row-top { font-weight: 700; font-size: 1.05rem; }
+.row-meta, .meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.badge {
+  display: inline-block;
+  background: #9CA3AF;
+  color: #000000;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.empty { color: var(--muted); padding: 12px 0; }
+.search-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+.search-bar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--raised);
+  color: var(--text);
+}
+.primary, .secondary {
+  min-height: 48px;
+  border-radius: 12px;
+  font-weight: 700;
+  padding: 0 16px;
+}
+.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 0;
+}
+.secondary {
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+#mic {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  flex: 0 0 48px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--raised);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+}
+#mic.listening {
+  color: var(--primary);
+  animation: pulse 1.2s ease-out infinite;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+  100% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+}
+.icon-btn {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  flex: 0 0 48px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--raised);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+}
+.body { padding: 8px 16px 16px; }
+.body h2 { font-size: 1.7rem; }
+.badge-row { margin-top: 10px; }
+.meta { color: var(--muted); margin-top: 8px; }
+h3 { margin: 18px 0 8px; font-size: 1rem; }
+ul { margin: 0; padding-left: 1.2rem; }
+li { margin: 6px 0; }
+.actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+.actions button { flex: 1; }
+.progress-wrap { padding: 4px 16px 0; }
+.track {
+  height: 8px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.fill { height: 100%; width: 0; background: var(--primary); }
+#step-label { color: var(--muted); margin-top: 8px; }
+.stack { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; }
+.card {
+  background: var(--card);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.card.dim { opacity: 0.55; padding: 8px 12px; }
+.card.dim .step-copy { font-size: 0.95rem; color: var(--muted); }
+.card.current {
+  opacity: 1;
+  border: 2px solid var(--primary);
+  padding: 16px;
+}
+.kicker {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.card.current .kicker { color: var(--primary); }
+.instruction {
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.timer {
+  margin-top: 12px;
+  font-size: 3.25rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+  line-height: 1;
+}
+.timer.done { color: var(--success); }
+.skip {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  text-decoration: underline;
+}
+.done-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  text-align: center;
+}
+.done-title { font-size: 1.75rem; font-weight: 700; }
+@media (min-width: 721px) {
+  #view-list .top { order: 1; }
+  #view-list .search-bar {
+    order: 2;
+    border-top: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  #view-list .filters { order: 3; }
+  #view-list .count { order: 4; }
+  #view-list .results { order: 5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  #mic.listening { box-shadow: 0 0 0 3px var(--primary); }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="view-list" class="view">
+    <header class="top">
+      <h1 id="app-title" tabindex="-1">Cocktail Trainer</h1>
+    </header>
+    <div class="filters">
+      <div id="cat-chips" class="chips" role="group" aria-label="Category"></div>
+      <div id="spirit-chips" class="chips scroll" role="group" aria-label="Base spirit"></div>
+    </div>
+    <p id="count" class="count"></p>
+    <div id="results" class="results"></div>
+    <form id="search-form" class="search-bar" role="search">
+      <label class="sr-only" for="q" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">Search recipes</label>
+      <input id="q" type="search" placeholder="Search recipes" autocomplete="off" enterkeyhint="search">
+      <button type="submit" id="search-btn" class="primary">Search</button>
+      <button type="button" id="mic" aria-label="Start voice search" aria-pressed="false">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 14a3 3 0 0 0 3-3V7a3 3 0 0 0-6 0v4a3 3 0 0 0 3 3z" fill="currentColor"></path>
+          <path d="M8 11a4 4 0 0 0 8 0M12 15v3M9 19h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+      </button>
+    </form>
+  </section>
+
+  <section id="view-detail" class="view" hidden>
+    <header class="top">
+      <button type="button" class="icon-btn" id="detail-back" aria-label="Back to recipes">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+      <h2 id="d-name" tabindex="-1"></h2>
+    </header>
+    <div class="body">
+      <p class="badge-row"><span id="d-badge" class="badge"></span></p>
+      <p class="meta"><span id="d-glass"></span> · <span id="d-time"></span></p>
+      <h3>Ingredients</h3>
+      <ul id="d-ing"></ul>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="start">Start preparation</button>
+    </div>
+  </section>
+
+  <section id="view-steps" class="view" hidden>
+    <header class="top">
+      <button type="button" class="icon-btn" id="step-back" aria-label="Back to recipe">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+      <div class="step-title">
+        <h2 id="step-name" tabindex="-1"></h2>
+        <span id="step-badge" class="badge"></span>
+      </div>
+    </header>
+    <div class="stage">
+      <div class="progress-wrap">
+        <div id="bar" class="track" role="progressbar" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" aria-label="Step progress">
+          <div id="bar-fill" class="fill"></div>
+        </div>
+        <p id="step-label" aria-live="polite">Step 1 of 1</p>
+      </div>
+      <div class="stack">
+        <article class="card dim">
+          <p class="kicker">Previous</p>
+          <p id="prev-text" class="step-copy"></p>
+        </article>
+        <article class="card current">
+          <p class="kicker">Current</p>
+          <p id="curr-text" class="instruction"></p>
+          <p id="timer" class="timer">0:00</p>
+          <button type="button" id="skip" class="skip">Skip</button>
+        </article>
+        <article class="card dim">
+          <p class="kicker">Next</p>
+          <p id="next-text" class="step-copy"></p>
+        </article>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="secondary" id="prev-btn">Previous</button>
+      <button type="button" class="primary" id="next-btn">Next</button>
+    </div>
+  </section>
+
+  <section id="view-done" class="view" hidden>
+    <div class="done-body">
+      <h2 id="done-title" class="done-title" tabindex="-1"></h2>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="repeat">Repeat</button>
+      <button type="button" class="secondary" id="all">All recipes</button>
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  var SPIRIT_COLOR = {
+    "Gin": "#2DD4BF",
+    "Vodka": "#93C5FD",
+    "Rum and Cachaca": "#A3E635",
+    "Tequila": "#F472B6",
+    "Whiskey": "#C2410C",
+    "Brandy and Cognac": "#A78BFA",
+    "Liqueur and Aperitif": "#FB923C",
+    "Wine and Sparkling": "#E879F9",
+    "Beer": "#FDE047",
+    "Mixed": "#CBD5E1",
+    "No spirit": "#9CA3AF"
+  };
+  var SPIRITS = [
+    "Gin",
+    "Vodka",
+    "Rum and Cachaca",
+    "Tequila",
+    "Whiskey",
+    "Brandy and Cognac",
+    "Liqueur and Aperitif",
+    "Wine and Sparkling",
+    "Beer",
+    "Mixed",
+    "No spirit"
+  ];
+  var CATS = ["All", "Local", "Classic", "Hot"];
+
+  var R = [
+    { n: "Aperol Spritz", c: "Local", b: "Liqueur and Aperitif", g: "Wine glass", i: ["6 cl Aperol", "9 cl Prosecco", "3 cl soda", "Orange slice"], s: [["Fill a wine glass with ice.", 5], ["Add 6 cl Aperol, 9 cl Prosecco, and 3 cl soda.", 5], ["Garnish with an orange slice.", 5]] },
+    { n: "Hugo", c: "Local", b: "Wine and Sparkling", g: "Wine glass", i: ["10 cl Prosecco", "2 cl elderflower syrup", "6 to 8 mint leaves", "Splash of soda", "Lime wedge"], s: [["Add 6 to 8 mint leaves and 2 cl elderflower syrup to a wine glass.", 5], ["Add ice, 10 cl Prosecco, and a splash of soda.", 5], ["Stir gently and garnish with lime.", 5]] },
+    { n: "Radler", c: "Local", b: "Beer", g: "Beer glass", i: ["50% beer", "50% lemon soda"], s: [["Fill a beer glass halfway with lemon soda.", 5], ["Top with the same amount of beer.", 5]] },
+    { n: "Gespritzter", c: "Local", b: "Wine and Sparkling", g: "Wine glass", i: ["10 cl white wine", "10 cl soda"], s: [["Fill a wine glass with ice.", 5], ["Add equal parts white wine and soda.", 5], ["Stir gently.", 5]] },
+    { n: "Jaegermeister and Red Bull", c: "Local", b: "Liqueur and Aperitif", g: "Highball glass", i: ["2 cl Jaegermeister", "Red Bull"], s: [["Add ice to a highball glass.", 5], ["Pour 2 cl Jaegermeister.", 5], ["Top with Red Bull.", 5]] },
+    { n: "Zirben Sour", c: "Local", b: "Brandy and Cognac", g: "Coupe glass", i: ["4 cl Zirbenschnaps", "2.5 cl lemon juice", "1.5 cl syrup", "Optional egg white"], s: [["Add 4 cl Zirbenschnaps, 2.5 cl lemon, 1.5 cl syrup, and egg white if using.", 5], ["Shake with ice.", 15], ["Strain into a coupe.", 5]] },
+    { n: "Almdudler Gin", c: "Local", b: "Gin", g: "Highball glass", i: ["5 cl gin", "15 cl Almdudler", "Lime wedge"], s: [["Add ice to a highball glass.", 5], ["Pour 5 cl gin and 15 cl Almdudler.", 5], ["Stir gently and garnish with lime.", 5]] },
+    { n: "Obstler Shot", c: "Local", b: "Brandy and Cognac", g: "Shot glass", i: ["2 cl Obstler"], s: [["Set out a shot glass.", 5], ["Pour 2 cl Obstler neat.", 5]] },
+    { n: "Jagertee", c: "Hot", b: "Rum and Cachaca", g: "Heatproof mug", i: ["Strong black tea", "2 cl rum", "1 cl sugar syrup", "Lemon wedge", "Cinnamon stick", "Clove"], s: [["Brew strong black tea.", 180], ["Add sugar, lemon, cinnamon, and clove.", 5], ["Add 2 cl rum and stir.", 5]] },
+    { n: "Gluehwein", c: "Hot", b: "Wine and Sparkling", g: "Heatproof mug", i: ["750 ml red wine", "1 orange", "1 cinnamon stick", "4 cloves", "1 star anise", "50 g sugar"], s: [["Add 750 ml red wine, orange, cinnamon, cloves, star anise, and 50 g sugar to a pan.", 5], ["Warm until hot. Never boil.", 300], ["Ladle into a heatproof mug.", 5]] },
+    { n: "Irish Coffee", c: "Hot", b: "Whiskey", g: "Irish coffee glass", i: ["4 cl Irish whiskey", "8 cl hot coffee", "1 cl brown sugar syrup", "3 cl lightly whipped cream"], s: [["Add brown sugar syrup and 4 cl Irish whiskey to a warm glass.", 5], ["Pour in 8 cl hot coffee and stir.", 5], ["Float lightly whipped cream on top.", 5]] },
+    { n: "Hot Toddy", c: "Hot", b: "Whiskey", g: "Heatproof mug", i: ["4 cl whiskey", "2 cl honey", "2 cl lemon juice", "12 cl hot water", "Cinnamon stick"], s: [["Add 4 cl whiskey, 2 cl honey, and 2 cl lemon to a mug.", 5], ["Top with hot water.", 5], ["Stir and add a cinnamon stick.", 20]] },
+    { n: "Martini", c: "Classic", b: "Gin", g: "Martini glass", i: ["6 cl gin", "1 cl dry vermouth", "Lemon twist"], s: [["Add 6 cl gin and 1 cl dry vermouth to a mixing glass.", 5], ["Stir with ice.", 20], ["Strain into a martini glass and garnish with a lemon twist.", 5]] },
+    { n: "Negroni", c: "Classic", b: "Gin", g: "Rocks glass", i: ["3 cl gin", "3 cl Campari", "3 cl sweet vermouth", "Orange slice"], s: [["Add gin, Campari, and sweet vermouth over ice.", 5], ["Stir.", 20], ["Garnish with an orange slice.", 5]] },
+    { n: "Old Fashioned", c: "Classic", b: "Whiskey", g: "Rocks glass", i: ["6 cl whiskey", "1 sugar cube", "2 dashes Angostura bitters", "Orange peel"], s: [["Muddle the sugar cube with the bitters.", 5], ["Add 6 cl whiskey and ice.", 5], ["Stir and garnish with orange peel.", 20]] },
+    { n: "Manhattan", c: "Classic", b: "Whiskey", g: "Coupe glass", i: ["5 cl whiskey", "2 cl sweet vermouth", "2 dashes Angostura bitters", "Cherry"], s: [["Add whiskey, sweet vermouth, and bitters to a mixing glass.", 5], ["Stir with ice.", 20], ["Strain into a coupe and garnish with a cherry.", 5]] },
+    { n: "Margarita", c: "Classic", b: "Tequila", g: "Coupe glass", i: ["5 cl tequila", "2 cl triple sec", "2.5 cl lime juice", "Salt"], s: [["Add tequila, triple sec, and lime to a shaker.", 5], ["Shake with ice.", 15], ["Strain into a salt-rimmed glass.", 5]] },
+    { n: "Daiquiri", c: "Classic", b: "Rum and Cachaca", g: "Coupe glass", i: ["6 cl white rum", "2 cl lime juice", "1.5 cl sugar syrup"], s: [["Add rum, lime, and syrup to a shaker.", 5], ["Shake with ice.", 12], ["Strain into a coupe.", 5]] },
+    { n: "Mojito", c: "Classic", b: "Rum and Cachaca", g: "Highball glass", i: ["5 cl white rum", "2 cl lime juice", "2 cl sugar syrup", "8 mint leaves", "Soda"], s: [["Muddle the mint with lime and syrup.", 5], ["Add 5 cl white rum and ice.", 5], ["Top with soda.", 5]] },
+    { n: "Caipirinha", c: "Classic", b: "Rum and Cachaca", g: "Rocks glass", i: ["5 cl cachaca", "1 lime, cut into wedges", "2 cl sugar syrup"], s: [["Muddle the lime with sugar syrup.", 5], ["Add 5 cl cachaca and ice.", 5], ["Stir.", 20]] },
+    { n: "Cosmopolitan", c: "Classic", b: "Vodka", g: "Coupe glass", i: ["4 cl vodka", "2 cl triple sec", "2 cl lime juice", "3 cl cranberry juice"], s: [["Add vodka, triple sec, lime, and cranberry to a shaker.", 5], ["Shake with ice.", 12], ["Strain into a coupe.", 5]] },
+    { n: "Whiskey Sour", c: "Classic", b: "Whiskey", g: "Rocks glass", i: ["5 cl whiskey", "2.5 cl lemon juice", "2 cl sugar syrup", "1 egg white (optional)"], s: [["Add whiskey, lemon, syrup, and egg white if using.", 5], ["Shake with ice.", 15], ["Strain over ice.", 5]] },
+    { n: "Sidecar", c: "Classic", b: "Brandy and Cognac", g: "Coupe glass", i: ["5 cl cognac", "2 cl triple sec", "2 cl lemon juice"], s: [["Add cognac, triple sec, and lemon to a shaker.", 5], ["Shake with ice.", 12], ["Strain into a coupe.", 5]] },
+    { n: "Espresso Martini", c: "Classic", b: "Vodka", g: "Coupe glass", i: ["5 cl vodka", "3 cl coffee liqueur", "3 cl fresh espresso"], s: [["Add vodka, coffee liqueur, and espresso to a shaker.", 5], ["Shake hard with ice.", 15], ["Strain into a coupe.", 5]] },
+    { n: "Pina Colada", c: "Classic", b: "Rum and Cachaca", g: "Hurricane glass", i: ["5 cl white rum", "3 cl coconut cream", "9 cl pineapple juice"], s: [["Add rum, coconut cream, and pineapple juice to a shaker.", 5], ["Shake with ice.", 15], ["Strain into a hurricane glass.", 5]] },
+    { n: "Long Island Iced Tea", c: "Classic", b: "Mixed", g: "Highball glass", i: ["1.5 cl vodka", "1.5 cl gin", "1.5 cl white rum", "1.5 cl tequila", "1.5 cl triple sec", "2 cl lemon juice", "Cola"], s: [["Add the spirits and lemon to a shaker.", 5], ["Shake with ice.", 12], ["Strain over ice and top with cola.", 5]] },
+    { n: "Moscow Mule", c: "Classic", b: "Vodka", g: "Copper mug", i: ["5 cl vodka", "1 cl lime juice", "Ginger beer", "Lime wedge"], s: [["Add ice, 5 cl vodka, and 1 cl lime to a copper mug.", 5], ["Top with ginger beer and garnish with lime.", 5]] },
+    { n: "Gin and Tonic", c: "Classic", b: "Gin", g: "Highball glass", i: ["5 cl gin", "Tonic", "Lime wedge"], s: [["Add ice and 5 cl gin to a highball glass.", 5], ["Top with tonic and garnish with lime.", 5]] },
+    { n: "Tom Collins", c: "Classic", b: "Gin", g: "Highball glass", i: ["5 cl gin", "2.5 cl lemon juice", "1.5 cl sugar syrup", "Soda"], s: [["Add gin, lemon, and syrup to a shaker.", 5], ["Shake with ice.", 12], ["Strain over ice and top with soda.", 5]] },
+    { n: "Bloody Mary", c: "Classic", b: "Vodka", g: "Highball glass", i: ["4.5 cl vodka", "9 cl tomato juice", "1.5 cl lemon juice", "Worcestershire sauce", "Hot sauce", "Salt", "Pepper", "Celery stick"], s: [["Add vodka, tomato, lemon, sauces, salt, and pepper over ice.", 5], ["Stir.", 20], ["Garnish with a celery stick.", 5]] },
+    { n: "Mimosa", c: "Classic", b: "Wine and Sparkling", g: "Flute glass", i: ["7.5 cl orange juice", "7.5 cl sparkling wine"], s: [["Pour 7.5 cl orange juice into a flute.", 5], ["Top with 7.5 cl sparkling wine.", 5]] },
+    { n: "Bellini", c: "Classic", b: "Wine and Sparkling", g: "Flute glass", i: ["5 cl white peach puree", "10 cl Prosecco"], s: [["Add 5 cl white peach puree to a flute.", 5], ["Top slowly with 10 cl Prosecco.", 5]] },
+    { n: "Kir Royal", c: "Classic", b: "Wine and Sparkling", g: "Flute glass", i: ["1 cl creme de cassis", "9 cl champagne"], s: [["Pour 1 cl creme de cassis into a flute.", 5], ["Top with 9 cl champagne.", 5]] },
+    { n: "French 75", c: "Classic", b: "Gin", g: "Flute glass", i: ["3 cl gin", "1.5 cl lemon juice", "1 cl sugar syrup", "Champagne"], s: [["Add gin, lemon, and syrup to a shaker.", 5], ["Shake with ice.", 12], ["Strain into a flute and top with champagne.", 5]] },
+    { n: "Sazerac", c: "Classic", b: "Whiskey", g: "Rocks glass", i: ["6 cl rye whiskey", "1 sugar cube", "Peychaud's bitters", "Absinthe rinse", "Lemon peel"], s: [["Rinse a rocks glass with absinthe and dump the excess.", 5], ["Stir whiskey, sugar, and bitters with ice.", 20], ["Strain into the glass and garnish with lemon peel.", 5]] },
+    { n: "Boulevardier", c: "Classic", b: "Whiskey", g: "Rocks glass", i: ["3 cl whiskey", "3 cl Campari", "3 cl sweet vermouth", "Orange slice"], s: [["Add whiskey, Campari, and sweet vermouth over ice.", 5], ["Stir.", 20], ["Garnish with an orange slice.", 5]] },
+    { n: "Aviation", c: "Classic", b: "Gin", g: "Coupe glass", i: ["4.5 cl gin", "1.5 cl maraschino liqueur", "1.5 cl lemon juice", "1 barspoon creme de violette"], s: [["Add gin, maraschino, lemon, and creme de violette to a shaker.", 5], ["Shake with ice.", 12], ["Strain into a coupe.", 5]] },
+    { n: "Last Word", c: "Classic", b: "Gin", g: "Coupe glass", i: ["2 cl gin", "2 cl green Chartreuse", "2 cl maraschino liqueur", "2 cl lime juice"], s: [["Add equal parts gin, Chartreuse, maraschino, and lime to a shaker.", 5], ["Shake with ice.", 15], ["Strain into a coupe.", 5]] },
+    { n: "Paloma", c: "Classic", b: "Tequila", g: "Highball glass", i: ["5 cl tequila", "1.5 cl lime juice", "Grapefruit soda", "Salt"], s: [["Rim a highball glass with salt and add ice.", 5], ["Add 5 cl tequila and 1.5 cl lime.", 5], ["Top with grapefruit soda.", 5]] },
+    { n: "Dark n Stormy", c: "Classic", b: "Rum and Cachaca", g: "Highball glass", i: ["6 cl dark rum", "12 cl ginger beer", "Lime wedge"], s: [["Add ice, 12 cl ginger beer, and lime to a highball glass.", 5], ["Float 6 cl dark rum on top.", 5]] },
+    { n: "Gimlet", c: "Classic", b: "Gin", g: "Coupe glass", i: ["6 cl gin", "3 cl lime cordial"], s: [["Add gin and lime cordial to a shaker.", 5], ["Shake with ice.", 12], ["Strain into a coupe.", 5]] },
+    { n: "Mai Tai", c: "Classic", b: "Rum and Cachaca", g: "Rocks glass", i: ["4 cl aged rum", "2 cl orange curacao", "1.5 cl orgeat", "2 cl lime juice", "Mint sprig"], s: [["Add rum, curacao, orgeat, and lime to a shaker.", 5], ["Shake with ice.", 15], ["Strain over ice and garnish with mint.", 5]] },
+    { n: "Vesper", c: "Classic", b: "Gin", g: "Martini glass", i: ["6 cl gin", "2 cl vodka", "1 cl Lillet Blanc", "Lemon peel"], s: [["Add gin, vodka, and Lillet Blanc to a shaker.", 5], ["Shake with ice.", 15], ["Strain into a martini glass and garnish with lemon peel.", 5]] },
+    { n: "Clover Club", c: "Classic", b: "Gin", g: "Coupe glass", i: ["4.5 cl gin", "1.5 cl lemon juice", "1.5 cl raspberry syrup", "1 egg white"], s: [["Add gin, lemon, raspberry syrup, and egg white to a shaker.", 5], ["Shake with ice.", 15], ["Strain into a coupe.", 5]] },
+    { n: "Hanky Panky", c: "Classic", b: "Gin", g: "Coupe glass", i: ["4.5 cl gin", "4.5 cl sweet vermouth", "0.5 cl Fernet-Branca"], s: [["Add gin, sweet vermouth, and Fernet-Branca to a mixing glass.", 5], ["Stir with ice.", 20], ["Strain into a coupe.", 5]] },
+    { n: "Grasshopper", c: "Classic", b: "Liqueur and Aperitif", g: "Coupe glass", i: ["3 cl creme de cacao", "3 cl creme de menthe", "3 cl cream"], s: [["Add creme de cacao, creme de menthe, and cream to a shaker.", 5], ["Shake with ice.", 12], ["Strain into a coupe.", 5]] },
+    { n: "Pornstar Martini", c: "Classic", b: "Vodka", g: "Coupe glass", i: ["4 cl vodka", "2 cl passion fruit liqueur", "4 cl passion fruit puree", "1 cl lime juice", "1 cl vanilla syrup", "Prosecco"], s: [["Add vodka, passion fruit liqueur, puree, lime, and vanilla syrup to a shaker.", 5], ["Shake with ice.", 15], ["Strain into a coupe and serve a shot of Prosecco on the side.", 5]] },
+    { n: "Cuba Libre", c: "Classic", b: "Rum and Cachaca", g: "Highball glass", i: ["5 cl white rum", "1 cl lime juice", "Cola", "Lime wedge"], s: [["Add ice, 5 cl rum, and 1 cl lime to a highball glass.", 5], ["Top with cola.", 5], ["Garnish with a lime wedge.", 5]] },
+    { n: "Pimm's Cup", c: "Classic", b: "Liqueur and Aperitif", g: "Highball glass", i: ["5 cl Pimm's No. 1", "Lemonade", "Cucumber", "Mint", "Orange", "Strawberry"], s: [["Add cucumber, mint, orange, and strawberry to a highball glass.", 5], ["Add ice and 5 cl Pimm's No. 1.", 5], ["Top with lemonade.", 5]] },
+    { n: "Espresso Tonic", c: "Classic", b: "No spirit", g: "Highball glass", i: ["5 cl espresso", "Tonic", "Orange slice"], s: [["Fill a highball glass with ice and tonic.", 5], ["Pour 5 cl espresso slowly over the top.", 5], ["Garnish with an orange slice.", 5]] }
+  ];
+
+  var state = { q: "", cat: "All", spirit: "All", idx: -1, step: 0, remaining: 0, timerDone: false, listening: false };
+  var tick = null;
+  var advance = null;
+  var recognition = null;
+  var qInput = document.getElementById("q");
+  var micBtn = document.getElementById("mic");
+
+  function $(id) { return document.getElementById(id); }
+
+  function fmt(seconds) {
+    var safe = Math.max(0, seconds | 0);
+    var m = Math.floor(safe / 60);
+    var s = safe % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function total(recipe) {
+    var sum = 0;
+    recipe.s.forEach(function (step) { sum += step[1]; });
+    return sum;
+  }
+
+  function clearTimers() {
+    if (tick) { clearInterval(tick); tick = null; }
+    if (advance) { clearTimeout(advance); advance = null; }
+  }
+
+  function show(id, moveFocus) {
+    ["view-list", "view-detail", "view-steps", "view-done"].forEach(function (viewId) {
+      $(viewId).hidden = viewId !== id;
+    });
+    if (moveFocus) {
+      var map = { "view-list": "app-title", "view-detail": "d-name", "view-steps": "step-name", "view-done": "done-title" };
+      var target = $(map[id]);
+      if (target) target.focus();
+    }
+  }
+
+  function matches(recipe) {
+    if (state.cat !== "All" && recipe.c !== state.cat) return false;
+    if (state.spirit !== "All" && recipe.b !== state.spirit) return false;
+    var q = state.q.trim().toLowerCase();
+    if (!q) return true;
+    var hay = (recipe.n + " " + recipe.b + " " + recipe.i.join(" ")).toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+
+  function paintBadge(node, spirit) {
+    node.textContent = spirit;
+    node.style.backgroundColor = SPIRIT_COLOR[spirit];
+    node.style.color = "#000000";
+  }
+
+  function rowButton(index) {
+    var recipe = R[index];
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "row";
+    var name = document.createElement("span");
+    name.className = "row-top";
+    name.textContent = recipe.n;
+    var meta = document.createElement("span");
+    meta.className = "row-meta";
+    var badge = document.createElement("span");
+    badge.className = "badge";
+    paintBadge(badge, recipe.b);
+    var info = document.createElement("span");
+    info.textContent = recipe.g + " · " + recipe.s.length + " steps";
+    meta.appendChild(badge);
+    meta.appendChild(info);
+    btn.appendChild(name);
+    btn.appendChild(meta);
+    btn.addEventListener("click", function () { openDetail(index); });
+    return btn;
+  }
+
+  function renderResults() {
+    var list = $("results");
+    var found = [];
+    R.forEach(function (recipe, index) {
+      if (matches(recipe)) found.push(index);
+    });
+    $("count").textContent = found.length + (found.length === 1 ? " recipe" : " recipes");
+    list.replaceChildren();
+    if (!found.length) {
+      var empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "No recipes found. Try another word.";
+      list.appendChild(empty);
+    } else {
+      found.forEach(function (index) { list.appendChild(rowButton(index)); });
+    }
+    list.scrollTop = 0;
+  }
+
+  function paintChips() {
+    document.querySelectorAll("#cat-chips .chip").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.dataset.value === state.cat ? "true" : "false");
+    });
+    document.querySelectorAll("#spirit-chips .chip").forEach(function (btn) {
+      var on = btn.dataset.value === state.spirit;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      var color = SPIRIT_COLOR[btn.dataset.value];
+      var dot = btn.querySelector(".dot");
+      if (!color) {
+        btn.style.background = "";
+        btn.style.color = "";
+        btn.style.borderColor = "";
+        return;
+      }
+      if (on) {
+        btn.style.background = color;
+        btn.style.color = "#000000";
+        btn.style.borderColor = color;
+        if (dot) dot.style.background = "#000000";
+      } else {
+        btn.style.background = "#1C1C1C";
+        btn.style.color = "#FFFFFF";
+        btn.style.borderColor = color;
+        if (dot) dot.style.background = color;
+      }
+    });
+  }
+
+  function makeChip(label, value, kind) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip";
+    btn.dataset.value = value;
+    btn.setAttribute("aria-pressed", "false");
+    if (kind === "spirit" && SPIRIT_COLOR[value]) {
+      var dot = document.createElement("span");
+      dot.className = "dot";
+      dot.setAttribute("aria-hidden", "true");
+      btn.appendChild(dot);
+    }
+    btn.appendChild(document.createTextNode(label));
+    btn.addEventListener("click", function () {
+      if (kind === "cat") state.cat = value;
+      else state.spirit = value;
+      paintChips();
+      renderResults();
+    });
+    return btn;
+  }
+
+  function openDetail(index) {
+    clearTimers();
+    state.idx = index;
+    paintDetail();
+    show("view-detail", true);
+  }
+
+  function paintDetail() {
+    var recipe = R[state.idx];
+    $("d-name").textContent = recipe.n;
+    paintBadge($("d-badge"), recipe.b);
+    $("d-glass").textContent = recipe.g;
+    $("d-time").textContent = "Total " + fmt(total(recipe));
+    var list = $("d-ing");
+    list.replaceChildren();
+    recipe.i.forEach(function (item) {
+      var li = document.createElement("li");
+      li.textContent = item;
+      list.appendChild(li);
+    });
+  }
+
+  function paintTimer() {
+    var timer = $("timer");
+    timer.textContent = fmt(state.remaining);
+    timer.classList.toggle("done", state.timerDone);
+  }
+
+  function paintStep() {
+    var recipe = R[state.idx];
+    var n = recipe.s.length;
+    var i = state.step;
+    $("step-name").textContent = recipe.n;
+    paintBadge($("step-badge"), recipe.b);
+    $("step-label").textContent = "Step " + (i + 1) + " of " + n;
+    var bar = $("bar");
+    bar.setAttribute("aria-valuemax", String(n));
+    bar.setAttribute("aria-valuenow", String(i + 1));
+    bar.setAttribute("aria-label", "Step " + (i + 1) + " of " + n);
+    $("bar-fill").style.width = ((i + 1) / n * 100) + "%";
+    $("prev-text").textContent = i === 0 ? "Start of recipe" : recipe.s[i - 1][0];
+    $("curr-text").textContent = recipe.s[i][0];
+    $("next-text").textContent = i === n - 1 ? "Finish" : recipe.s[i + 1][0];
+    $("next-btn").textContent = i === n - 1 ? "Finish" : "Next";
+    $("prev-btn").disabled = i === 0;
+    paintTimer();
+  }
+
+  function finishTimer() {
+    if (state.timerDone) return;
+    if (tick) { clearInterval(tick); tick = null; }
+    state.remaining = 0;
+    state.timerDone = true;
+    paintTimer();
+    if (navigator.vibrate) navigator.vibrate(200);
+    if (advance) clearTimeout(advance);
+    advance = setTimeout(function () {
+      advance = null;
+      goNext();
+    }, 2000);
+  }
+
+  function startStepTimer() {
+    clearTimers();
+    var recipe = R[state.idx];
+    state.remaining = recipe.s[state.step][1];
+    state.timerDone = false;
+    paintStep();
+    tick = setInterval(function () {
+      state.remaining -= 1;
+      if (state.remaining <= 0) {
+        state.remaining = 0;
+        finishTimer();
+      } else {
+        paintTimer();
+      }
+    }, 1000);
+  }
+
+  function goNext() {
+    var recipe = R[state.idx];
+    if (state.step >= recipe.s.length - 1) {
+      showDone();
+      return;
+    }
+    state.step += 1;
+    startStepTimer();
+  }
+
+  function goPrev() {
+    if (state.step <= 0) return;
+    state.step -= 1;
+    startStepTimer();
+  }
+
+  function startPrep() {
+    state.step = 0;
+    show("view-steps", false);
+    startStepTimer();
+    $("step-name").focus();
+  }
+
+  function showDone() {
+    clearTimers();
+    $("done-title").textContent = R[state.idx].n + " is ready!";
+    show("view-done", true);
+  }
+
+  function applySearch() {
+    if (state.listening && recognition) {
+      try { recognition.stop(); } catch (err) { /* already stopped */ }
+    }
+    state.q = qInput.value;
+    renderResults();
+  }
+
+  function setListening(on) {
+    state.listening = on;
+    micBtn.classList.toggle("listening", on);
+    micBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    if (!micBtn.disabled) micBtn.setAttribute("aria-label", on ? "Stop voice search" : "Start voice search");
+  }
+
+  function setupVoice() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      micBtn.disabled = true;
+      micBtn.title = "Voice search is unavailable in this browser.";
+      micBtn.setAttribute("aria-label", "Voice search is unavailable in this browser.");
+      return;
+    }
+    recognition = new SR();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.onresult = function (event) {
+      var result = event.results[event.results.length - 1];
+      if (!result || !result[0]) return;
+      qInput.value = result[0].transcript;
+      state.q = qInput.value;
+      renderResults();
+    };
+    recognition.onerror = function () { setListening(false); };
+    recognition.onend = function () { setListening(false); };
+    micBtn.addEventListener("click", function () {
+      if (state.listening) {
+        try { recognition.stop(); } catch (err) { setListening(false); }
+        return;
+      }
+      try {
+        recognition.start();
+        setListening(true);
+      } catch (err) {
+        setListening(false);
+      }
+    });
+  }
+
+  CATS.forEach(function (cat) { $("cat-chips").appendChild(makeChip(cat, cat, "cat")); });
+  $("spirit-chips").appendChild(makeChip("All", "All", "spirit"));
+  SPIRITS.forEach(function (spirit) { $("spirit-chips").appendChild(makeChip(spirit, spirit, "spirit")); });
+  paintChips();
+  renderResults();
+  setupVoice();
+
+  $("search-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    applySearch();
+  });
+  qInput.addEventListener("input", function () {
+    state.q = qInput.value;
+    renderResults();
+  });
+  $("detail-back").addEventListener("click", function () {
+    clearTimers();
+    show("view-list", true);
+  });
+  $("start").addEventListener("click", startPrep);
+  $("step-back").addEventListener("click", function () {
+    clearTimers();
+    show("view-detail", true);
+  });
+  $("prev-btn").addEventListener("click", goPrev);
+  $("next-btn").addEventListener("click", goNext);
+  $("skip").addEventListener("click", finishTimer);
+  $("repeat").addEventListener("click", startPrep);
+  $("all").addEventListener("click", function () {
+    clearTimers();
+    show("view-list", true);
+  });
+})();
+</script>
+</body>
+</html>
